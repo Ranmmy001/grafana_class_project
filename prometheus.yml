@@ -1,0 +1,22 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+    # How often to collect metrics
+    # How often to evaluate alerting rules
+
+
+scrape_configs:
+    # Prometheus monitors itself — this is standard
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+
+# Monitor our Node.js application
+  - job_name: 'node-app'
+    static_configs:
+      - targets: ['node-app:3000'] # Container name from docker-compose
+    metrics_path: '/metrics'  # Path to scrape
+    
+    
+

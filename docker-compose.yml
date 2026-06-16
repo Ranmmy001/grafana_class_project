@@ -1,0 +1,60 @@
+version: '3.8'
+
+networks:  ## for all the container to talk to each other using the same network
+  monitoring:
+    driver: bridge
+
+services:
+
+  # ── Service 1: Node.js App ─────────────────────
+  node-app:
+    build: .
+    container_name: node-app
+    ports:
+      - '3000:3000'  ## app port mapp;localhost:3000
+    networks:
+      - monitoring
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+
+  # ── Service 2: Prometheus ───────────────────────
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml  ##connect config file to container
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+    ports:
+      - '9090:9090'
+    networks:
+      - monitoring
+    restart: unless-stopped
+
+  # ── Service 3: Grafana ──────────────────────────
+  grafana:   ## visualization tool
+    image: grafana/grafana:10.4.0
+    container_name: grafana
+    ports:
+      - '3001:3000'
+    volumes:
+      - grafana_data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+      - GF_USERS_ALLOW_SIGN_UP=false
+    networks:
+      - monitoring
+    depends_on:
+      - prometheus ##start Grafana after Prom
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:    ## Named vol for data persistence even when cont dies
+  grafana_data:
+  
